@@ -11,11 +11,10 @@ use Illuminate\Http\Request;
 
 class AdminController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+   
     public function index()
     {
+        // get all users
         $users = User::where('role', 'user')->get();
 
         $totalRequests = AidRecord::count();

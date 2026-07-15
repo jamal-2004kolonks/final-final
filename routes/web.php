@@ -13,6 +13,8 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\CheckRole;
 
+// dd(bcrypt(111111111));
+
 Route::get('/', function () {
     return view('front.index');
 })->name('home');
@@ -31,7 +33,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('settings', [SettingsController::class, 'update'])->name('settings.update');
         Route::get('notifications', [NotificationsController::class, 'index'])->name('notifications.index');
         Route::post('notifications/markAllRead', [NotificationsController::class, 'markAllRead'])->name('notifications.markAllRead');
-        
+
         Route::get('aid-requests', [\App\Http\Controllers\Admin\AidRequestController::class, 'index'])->name('aid-requests.index');
         Route::patch('aid-requests/{id}/status', [\App\Http\Controllers\Admin\AidRequestController::class, 'updateStatus'])->name('aid-requests.update-status');
     });

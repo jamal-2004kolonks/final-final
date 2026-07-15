@@ -10,22 +10,20 @@ use Illuminate\Support\Facades\Auth;
 
 class DonorController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+
     public function index(Request $request)
     {
         $user = Auth::user();
         
         $totalDonationsCount = Donation::where('user_id', $user->id)->count();
-        
+
         $donationValuesByCurrency = Donation::where('user_id', $user->id)
             ->selectRaw('currency, sum(amount) as total')
             ->groupBy('currency')
             ->pluck('total', 'currency');
-        
+
         $lastDonation = Donation::where('user_id', $user->id)->latest('donated_at')->first();
-        
+
         $query = Donation::where('user_id', $user->id);
 
         if ($request->filled('date_from')) {

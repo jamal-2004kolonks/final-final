@@ -10,8 +10,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use App\Notifications\SystemNotification;
 use Illuminate\Support\Facades\Validator;
@@ -38,35 +36,53 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        $validator = Validator::make($request->all(), [
+            'first_name' => ['required', 'string', 'max:255'],
+            'national_id' => ['required', 'string', 'max:50', 'unique:users,national_id'],
+            'phone' => ['required', 'string', 'max:30'],
+            'password' => ['required', 'confirmed', 'min:8'],
+        ], [
+            'first_name.required' => 'الاسم الأول مطلوب.',
+            'national_id.required' => 'رقم الهوية مطلوب.',
+            'national_id.unique' => 'رقم الهوية مستخدم بالفعل.',
+            'phone.required' => 'رقم الهاتف مطلوب.',
+            'password.required' => 'كلمة المرور مطلوبة.',
+            'password.confirmed' => 'تأكيد كلمة المرور غير متطابق.',
+            'password.min' => 'كلمة المرور يجب أن تكون على الأقل 8 أحرف.',
         ]);
 
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+
         $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
+            'first_name' => $request->first_name,
+            'second_name' => $request->second_name,
+            'third_name' => $request->third_name,
+            'fourth_name' => $request->fourth_name,
+            'national_id' => $request->national_id,
+            'phone' => $request->phone,
             'password' => Hash::make($request->password),
+            'role' => 'user',
+            'status' => 'active',
         ]);
 
         Activity::create([
             'user_id' => $user->id,
-            'action' => 'تسجيل مستخدم جديد',
-            'details' => 'تم تسجيل مستخدم جديد بعنوان البريد ' . $user->email,
+            'action' => 'تسجيل مستفيد جديد',
+            'details' => 'تم تسجيل مستفيد جديد بالهوية ' . $user->national_id,
         ]);
 
-        // notify admins about new registration
         $admins = User::where('role', 'admin')->get();
         foreach ($admins as $admin) {
-            $admin->notify(new SystemNotification('تسجيل جديد', 'تم تسجيل مستخدم جديد: ' . $user->email, ['user_id' => $user->id]));
+            $admin->notify(new SystemNotification('تسجيل جديد', 'تم تسجيل مستفيد جديد: ' . $user->first_name, ['user_id' => $user->id]));
         }
 
         event(new Registered($user));
 
         Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
+        return redirect()->route('user.dashboard');
     }
 
      /**

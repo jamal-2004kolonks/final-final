@@ -12,13 +12,13 @@ use App\Notifications\SystemNotification;
 
 class BeneficiaryController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    
     public function index(Request $request)
     {
+        // get all users based on role
         $query = User::where('role', 'user');
 
+        // if we have search query in request so filter the needed user based on this query
         if ($request->filled('search')) {
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
@@ -31,14 +31,17 @@ class BeneficiaryController extends Controller
             });
         }
 
+        // same as filtering the users using search but this for status
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
         }
 
+        // paginate to return the reponse with specific number of usrs
         $beneficiaries = $query->orderBy('created_at', 'desc')
             ->paginate(5)
             ->withQueryString();
 
+        // then pass the beneficiraies to the view html to render them there
         return view('front.admin.beneficiaries', compact('beneficiaries'));
     }
 
@@ -136,8 +139,10 @@ class BeneficiaryController extends Controller
      */
     public function edit(string $id)
     {
+        // get the user we need to update his info
         $beneficiary = User::where('role', 'user')->findOrFail($id);
 
+        // then pass the user to the edit view using compact to render his info on the screen
         return view('front.admin.beneficiaries-edit', compact('beneficiary'));
     }
 
@@ -212,8 +217,12 @@ class BeneficiaryController extends Controller
      */
     public function destroy(string $id)
     {
+        // get the user using his id
         $beneficiary = User::where('role', 'user')->findOrFail($id);
+        // store the national id of the user to print msg after deleting him
         $nationalId = $beneficiary->national_id;
+
+        // finally delete the user from the DB
         $beneficiary->delete();
 
         Activity::create([
@@ -222,6 +231,6 @@ class BeneficiaryController extends Controller
             'details' => 'تم حذف المستفيد بالهوية ' . $nationalId,
         ]);
 
-        return redirect()->route('admin.benefictiary.index')->with('success', 'تم حذف المستخدم بنجاح.');
+        return redirect()->route('admin.benefictiary.index')->with('success', "تم حذف المستخدم {$nationalId} بنجاح.");
     }
 }

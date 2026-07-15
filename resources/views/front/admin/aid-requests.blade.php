@@ -1,14 +1,12 @@
 @extends('front.layouts.dashboard')
-
 @section('title', 'طلبات المساعدة')
 @section('page-title', 'إدارة طلبات المساعدة')
 @section('page-description', 'مراجعة طلبات المساعدة المقدمة من المستفيدين')
-
 @section('content')
 <div class="card border-0 shadow-sm">
     <div class="card-header bg-white p-4 d-flex justify-content-between align-items-center">
         <h5 class="mb-0"><i class="fas fa-hand-holding-heart me-2 text-primary"></i> قائمة طلبات المساعدة</h5>
-        
+
         <form action="{{ route('admin.aid-requests.index') }}" method="GET" class="d-flex gap-2">
             <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
                 <option value="" {{ request('status') == '' ? 'selected' : '' }}>جميع الحالات</option>

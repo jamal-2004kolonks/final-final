@@ -53,6 +53,8 @@ class AuthenticatedSessionController extends Controller
                 ->withInput();
         }
 
+        // dd($validator);
+
         if (!Auth::attempt(['national_id' => $request->national_id, 'password' => $request->password])) {
             return redirect()->back()
                 ->withErrors(['login' => 'بيانات الدخول غير صحيحة.'])

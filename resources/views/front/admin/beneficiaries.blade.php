@@ -54,6 +54,7 @@
                 </tr>
             </thead>
             <tbody>
+                {{-- loop over the whole beneficiraries then for  each one print his data from the data base --}}
                 @forelse($beneficiaries as $beneficiary)
                     <tr>
                         <td>{{ trim($beneficiary->first_name.' '.($beneficiary->second_name ?? '').' '.($beneficiary->third_name ?? '').' '.($beneficiary->fourth_name ?? '')) }}</td>

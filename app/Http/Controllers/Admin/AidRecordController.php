@@ -13,9 +13,7 @@ use App\Notifications\SystemNotification;
 
 class AidRecordController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    
     public function index(Request $request)
     {
         $query = AidRecord::with(['beneficiary', 'aidType', 'user']);

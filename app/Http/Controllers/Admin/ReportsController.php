@@ -7,12 +7,12 @@ use App\Models\AidRecord;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ReportsController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    
     public function index(Request $request)
     {
         $query = AidRecord::with(['beneficiary', 'aidType', 'user']);
@@ -77,42 +77,55 @@ class ReportsController extends Controller
         ];
 
         if ($request->boolean('export')) {
-            return $this->exportCsv($reportRows, $from, $to);
+            return $this->exportExcel($reportRows, $from, $to);
         }
 
         return view('front.admin.reports', compact('reportStats', 'reportRows'));
     }
 
-    private function exportCsv(array $rows, ?string $from, ?string $to)
+    private function exportExcel(array $rows, ?string $from, ?string $to)
     {
         $filename = 'reports';
         if ($from || $to) {
             $filename .= '_' . ($from ?: 'start') . '_to_' . ($to ?: 'end');
         }
-        $filename = Str::slug($filename) . '.csv';
-
-        $headers = [
-            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-            'Pragma' => 'public',
-            'Expires' => '0',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-        ];
+        $filename = Str::slug($filename) . '.xlsx';
 
         $columns = ['date', 'beneficiary', 'type', 'amount', 'notes', 'location', 'recorded_by'];
+        $headers = ['التاريخ', 'المستفيد', 'نوع المساعدة', 'القيمة', 'ملاحظات', 'الموقع', 'مسجل بواسطة'];
 
-        $callback = function () use ($rows, $columns) {
-            $file = fopen('php://output', 'w');
-            // write UTF-8 BOM for Excel compatibility
-            fwrite($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
-            fputcsv($file, ['التاريخ', 'المستفيد', 'نوع المساعدة', 'القيمة', 'ملاحظات', 'الموقع', 'مسجل بواسطة']);
-            foreach ($rows as $row) {
-                fputcsv($file, array_map(fn($column) => $row[$column] ?? '-', $columns));
-            }
-            fclose($file);
-        };
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
 
-        return response()->streamDownload($callback, $filename, $headers);
+        $sheet->fromArray($headers, null, 'A1');
+        $sheet->getStyle('1:1')->getFont()->setBold(true);
+
+        foreach ($rows as $rowIndex => $row) {
+            $rowData = array_map(fn($column) => $row[$column] ?? '-', $columns);
+            $sheet->fromArray($rowData, null, 'A' . ($rowIndex + 2));
+        }
+
+        foreach ($columns as $index => $column) {
+            $sheet->getColumnDimension(\PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($index + 1))->setAutoSize(true);
+        }
+
+        $tempFile = tempnam(sys_get_temp_dir(), 'report_');
+        $writer = new Xlsx($spreadsheet);
+        $writer->save($tempFile);
+        $spreadsheet->disconnectWorksheets();
+
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
+
+        $contents = file_get_contents($tempFile);
+        @unlink($tempFile);
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Content-Length: ' . strlen($contents));
+        echo $contents;
+        exit;
     }
 
     /**

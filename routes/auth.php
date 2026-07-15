@@ -27,6 +27,13 @@ Route::middleware('guest')->group(function () {
     Route::post('admin/login', [AuthenticatedSessionController::class, 'adminStore']);
     Route::post('donor/login', [AuthenticatedSessionController::class, 'donorStore']);
 
+
+
+
+
+
+
+    
     // Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
 
     // Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');

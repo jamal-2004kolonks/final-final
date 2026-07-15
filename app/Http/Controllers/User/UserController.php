@@ -15,7 +15,8 @@ class UserController extends Controller
     public function index()
     {
         $user = Auth::user();
-        
+
+
         $aidRecords = AidRecord::where('beneficiary_id', $user->id)->latest('date')->get();
         $aidRequests = AidRequest::where('user_id', $user->id)->latest()->get();
 
@@ -67,6 +68,7 @@ class UserController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
 
+        // جبنا اليوزر الفعال الان حسب التوكن
         $user = Auth::user();
 
         AidRequest::create([
